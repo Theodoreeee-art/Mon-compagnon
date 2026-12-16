@@ -7,7 +7,18 @@
   (including veterinary certificates and photos) and list all pets
   available for adoption. Because there is no back‑end server in this
   simple demo, all data lives in the visitor's browser.
+
+  Demo only: passwords are stored in clear text in localStorage. A real
+  service needs a back-end with hashed passwords and server-side sessions.
 */
+
+// Escape user-provided text before inserting it with innerHTML (prevents HTML/script injection,
+// e.g. a dog named "<img src=x onerror=alert(1)>").
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
 
 // Utility functions to interact with localStorage
 function getUsers() {
@@ -20,8 +31,17 @@ function getUsers() {
   }
 }
 
+// Returns false if the browser storage is full (photos are stored as base64 and the
+// localStorage quota is only ~5 MB), instead of failing silently.
 function setUsers(users) {
-  localStorage.setItem('users', JSON.stringify(users));
+  try {
+    localStorage.setItem('users', JSON.stringify(users));
+    return true;
+  } catch (e) {
+    console.error('Could not save users to localStorage', e);
+    alert("Espace de stockage du navigateur plein : utilisez des photos plus légères ou moins nombreuses.");
+    return false;
+  }
 }
 
 function getCurrentUserEmail() {
@@ -231,8 +251,9 @@ function savePetInfo(user) {
   const newPhotos = [...existingPhotos];
   // Read files asynchronously and then save
   const readerTasks = [];
-  // Vet certificate (single file)
-  let vetObj = null;
+  // Vet certificate (single file). Keep the previous certificate when editing without a new file
+  // (it used to be erased every time the form was saved).
+  let vetObj = (user.pet && user.pet.vetFile) ? user.pet.vetFile : null;
   if (vetFileInput.files && vetFileInput.files.length > 0) {
     const file = vetFileInput.files[0];
     const vetPromise = new Promise((resolve) => {
@@ -280,7 +301,7 @@ function savePetInfo(user) {
       photos: newPhotos
     };
     users[idx].pet = petObj;
-    setUsers(users);
+    if (!setUsers(users)) return;
     user.pet = petObj;
     notifySeekers(petObj);
     displayPetInfo(petObj);
@@ -485,21 +506,23 @@ function openDogModal(user) {
   }
   const photoSrc =
     pet.photos && pet.photos.length > 0 ? pet.photos[0].data : 'images/real2.jpg';
+  // All user-provided fields are escaped before being inserted as HTML.
+  const dob = pet.dob ? new Date(pet.dob).toLocaleDateString('fr-FR') : '';
   content.innerHTML = `
     <button class="modal-close" aria-label="Fermer">&times;</button>
     <div class="dog-modal-grid">
-      <img src="${photoSrc}" alt="${pet.name}" class="dog-photo">
+      <img src="${escapeHtml(photoSrc)}" alt="${escapeHtml(pet.name)}" class="dog-photo">
       <div class="dog-info">
-        <h2 class="dog-name">${pet.name}</h2>
-        <p class="dog-breed"><strong>Race :</strong> ${pet.breed}</p>
-        <p><strong>Date de naissance :</strong> ${pet.dob}</p>
-        <p><strong>Âge :</strong> ${ageDisplay}</p>
-        <p class="dog-desc"><strong>Description :</strong> ${pet.description}</p>
-        <p><strong>Nourriture préférée :</strong> ${pet.food}</p>
-        <p><strong>Jouet préféré :</strong> ${pet.toy}</p>
-        <p><strong>Comportement :</strong> ${pet.behavior}</p>
+        <h2 class="dog-name">${escapeHtml(pet.name)}</h2>
+        <p class="dog-breed"><strong>Race :</strong> ${escapeHtml(pet.breed)}</p>
+        <p><strong>Date de naissance :</strong> ${escapeHtml(dob)}</p>
+        <p><strong>Âge :</strong> ${escapeHtml(ageDisplay)}</p>
+        <p class="dog-desc"><strong>Description :</strong> ${escapeHtml(pet.description)}</p>
+        <p><strong>Nourriture préférée :</strong> ${escapeHtml(pet.food)}</p>
+        <p><strong>Jouet préféré :</strong> ${escapeHtml(pet.toy)}</p>
+        <p><strong>Comportement :</strong> ${escapeHtml(pet.behavior)}</p>
         <span class="badge fund-badge">Cagnotte : ${user.fund.toFixed(2)} €</span>
-        <p><strong>Maître :</strong> ${user.email}</p>
+        <p><strong>Maître :</strong> ${escapeHtml(user.email)}</p>
         <div class="dog-actions spacing-md">
           <button class="action-button adopt-btn">Adopter</button>
           <button class="action-button share-btn">Partager</button>
@@ -510,12 +533,10 @@ function openDogModal(user) {
   modal.classList.add('open');
   const closeBtn = content.querySelector('.modal-close');
   closeBtn.addEventListener('click', () => modal.classList.remove('open'));
-  modal.addEventListener('click', function handler(e) {
-    if (e.target === modal) {
-      modal.classList.remove('open');
-      modal.removeEventListener('click', handler);
-    }
-  });
+  // onclick (not addEventListener) so that opening the modal several times does not stack handlers
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.classList.remove('open');
+  };
 }
 
 // Display all dogs for adoption on dogs.html
@@ -534,10 +555,10 @@ function loadDogsPage() {
           ? user.pet.photos[0].data
           : 'images/real2.jpg';
       card.innerHTML = `
-        <img src="${photoSrc}" alt="${user.pet.name}" class="dog-photo">
+        <img src="${escapeHtml(photoSrc)}" alt="${escapeHtml(user.pet.name)}" class="dog-photo">
         <div class="dog-info">
-          <h3 class="dog-name">${user.pet.name}</h3>
-          <p class="dog-desc">${user.pet.description}</p>
+          <h3 class="dog-name">${escapeHtml(user.pet.name)}</h3>
+          <p class="dog-desc">${escapeHtml(user.pet.description)}</p>
           <span class="badge fund-badge">${user.fund.toFixed(2)} €</span>
         </div>
       `;

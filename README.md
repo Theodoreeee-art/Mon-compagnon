@@ -1,52 +1,37 @@
-# Mon-compagnon
+# Mon Compagnon
 
-## Description
-Mon-compagnon est une démonstration de site web visant à assurer un avenir serein aux chiens lorsque leur propriétaire ne peut plus s'en occuper. Le service met en relation les abonnés avec une communauté prête à recueillir leur compagnon et à utiliser la cagnotte accumulée pour financer son bien-être.
+Demo website (in French) of a subscription service that secures the future of a dog when its owner can
+no longer take care of it. Subscribers pay 6 € a month, 4 € of which go to a fund attached to their dog;
+if needed, the dog is adopted by a member of the community and the fund is transferred to the new family.
 
-## Prérequis
-- Navigateur web moderne
-- Node.js et npm (facultatif) pour lancer un serveur statique
+## Features
 
-## Démarrer le site en local
-1. Se placer dans le dossier du projet :
-   ```bash
-   cd dogstartup-7
-   ```
-2. Lancer un serveur statique, par exemple avec Node :
-   ```bash
-   npx serve .
-   ```
-   ou avec Python :
-   ```bash
-   python3 -m http.server
-   ```
-3. Ouvrir le navigateur à l'adresse indiquée (ex. `http://localhost:3000` ou `http://localhost:8000`) et naviguer vers `index.html`.
+- Sign-up / login (`signup.html`, `login.html`)
+- Owner dashboard (`dashboard.html`): dog profile (breed, age, habits…), veterinary certificate,
+  photo gallery with comments, current fund
+- Dogs available for adoption (`dogs.html`) with a detail window, and an alert form for people looking
+  for a dog (breed, maximum age)
+- Home page with the latest dogs, a gallery of adopted dogs and rotating awareness messages
 
-## Structure du projet
-```
-dogstartup-7/
-├── css/
-│   └── style.css
-├── js/
-│   └── app.js
-├── images/
-│   ├── dog1.png
-│   ├── dog2.png
-│   ├── dog3.png
-│   ├── real1.jpg
-│   ├── real2.jpg
-│   └── real3.jpg
-├── index.html
-├── dogs.html
-├── dashboard.html
-├── login.html
-├── signup.html
-└── package.json
+Everything runs in the browser: data is stored in `localStorage`, there is no back-end.
+
+> **Demo only** – passwords are kept in clear text in the visitor's browser and photos are stored as
+> base64 (the browser storage is limited to about 5 MB). A real service would need a server with
+> hashed passwords and file storage.
+
+## Run locally
+
+```bash
+npx serve .              # or: python3 -m http.server 8000
 ```
 
-## Contribuer
-1. Forker le dépôt et créer une branche pour vos modifications.
-2. Apporter vos changements en respectant la structure existante.
-3. Soumettre une Pull Request détaillant la motivation et le contenu de la contribution.
-4. Les propositions seront examinées avant fusion.
+Then open the address shown in the terminal (e.g. http://localhost:3000).
 
+## Structure
+
+```
+index.html · login.html · signup.html · dashboard.html · dogs.html
+css/style.css    # styles
+js/app.js        # all the logic (accounts, dog profiles, adoption list, slider…)
+images/          # logo and photos
+```

@@ -1,0 +1,10 @@
+{
+  "name": "mon-compagnon",
+  "version": "1.0.0",
+  "description": "Demo website: a subscription that secures a new home and a fund for your dog",
+  "private": true,
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "license": "ISC"
+}
